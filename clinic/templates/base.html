@@ -1,0 +1,31 @@
+{% from 'ui.html' import icon with context %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Регистратура{% endblock %} · Синхро</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+{% set key = doctor.id if doctor else none %}
+<header><div class="wrap bar">
+  <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="40" height="40">Синхро</a>
+  <nav aria-label="Основное меню">
+   {% set endpoint=request.endpoint %}
+   {% for endpoint_name, label, glyph, link in [
+    ('overview','Обзор','layout-grid',url_for('web.overview',doctor=key,date=selected)),
+    ('calendar','Календарь','calendar-days',url_for('web.calendar',doctor=key,date=selected)),
+    ('sync','Импорт','cloud-upload',url_for('web.sync',doctor=key,date=selected)),
+    ('directory','Справочники','book-open',url_for('web.directory',kind='doctors',doctor=key))] %}
+    <a href="{{ link }}" {% if endpoint=='web.'+endpoint_name or endpoint=='web.edit' and endpoint_name=='directory' or endpoint in ['web.visit','web.conflicts','web.booking'] and endpoint_name=='overview' %}aria-current="page"{% endif %}>{{ icon(glyph,18) }}{{ label }}</a>
+   {% endfor %}
+  </nav>
+  <a class="btn primary" href="{{ url_for('web.booking',doctor=key,date=[today,selected]|max) }}">{{ icon('plus',21) }}Новая запись</a>
+</div></header>
+<main class="wrap">
+{% for message in get_flashed_messages() %}<div class="notice">{{ icon('circle-check') }}{{ message }}<button type="button" class="plain" data-close aria-label="Закрыть">{{ icon('x') }}</button></div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body></html>

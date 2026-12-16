@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import filters, badge, csv_button with context %}
+{% block title %}Обзор{% endblock %}
+{% block content %}
+<div class="heading"><h1>Обзор</h1>{{ filters() }}</div>
+<div class="metrics">
+ <section class="card stat">
+  <h3>Записи на день</h3>
+  <strong class="metric">{{ count }}</strong>
+  <a class="action" href="{{ url_for('.calendar',doctor=key,date=selected) }}">В календарь {{ icon('arrow-right',17) }}</a>
+  <div class="plot"><canvas id="chart" data-counts='{{ week|tojson }}' data-index="{{ selected.weekday() }}" data-url="{{ url_for('.overview',doctor=key) }}" data-first="{{ monday }}" aria-label="Записи за неделю: {{ week|join(', ') }}"></canvas></div>
+ </section>
+ <a class="card stat conflict" href="{{ url_for('.conflicts',doctor=key,date=selected) }}">
+  <h3>Конфликты</h3>
+  <strong class="metric">{{ conflicts|length }}</strong>
+  <span class="action">{{ 'Разобрать' if conflicts else 'К списку' }} {{ icon('arrow-right',17) }}</span>
+  {% if conflicts %}<img src="/static/clock.png" alt="">{% else %}<div class="all-good">{{ icon('circle-check',76) }}</div>{% endif %}
+ </a>
+ <a class="card stat sync" href="{{ url_for('.sync',doctor=key,date=selected) }}">
+  <h3>{{ icon('refresh-cw',17) }}Синхронизация</h3>
+  {% if last %}
+  <strong>{{ 'Сегодня' if last.at.date()==today else last.at.strftime('%d.%m.%Y') }}, {{ last.at.strftime('%H:%M') }}</strong>
+  <span class="result">{{ icon('circle-check',16) }}{{ last.result }}</span>
+  {% else %}<strong>Нет загрузок</strong>{% endif %}
+  <span class="action">Импорт CSV {{ icon('arrow-right',17) }}</span>
+ </a>
+</div>
+<section class="card schedule">
+ <div class="tools">
+  <h2>{{ 'Все записи' if all_dates else 'Приёмы' }} <small class="number">{{ appointments|length }}</small></h2>
+  <form class="tools-right" method="get">
+   <input type="hidden" name="doctor" value="{{ key }}"><input type="hidden" name="date" value="{{ selected }}">
+   <label class="search">{{ icon('search',19) }}<input type="search" name="q" value="{{ query }}" placeholder="Пациент или телефон" aria-label="Пациент или телефон"></label>
+   <details class="filter">
+    <summary class="btn secondary {{ 'applied' if status or all_dates }}">{{ icon('sliders-horizontal',17) }}Фильтры</summary>
+    <div class="panel stack">
+     <label>Статус<select name="status"><option value="">Все статусы</option>
+      {% for val,name in status_names.items() %}<option value="{{ val }}" {{ 'selected' if val==status }}>{{ name }}</option>{% endfor %}
+     </select></label>
+     <label class="check"><input type="checkbox" name="scope" value="all" {{ 'checked' if all_dates }}>За все даты</label>
+     <button class="btn primary">Применить</button>
+     <a class="center" href="{{ url_for('.overview',doctor=key,date=selected) }}">Сбросить</a>
+    </div>
+   </details>
+   {{ csv_button() }}
+  </form>
+ </div>
+ {% if query or all_dates or status %}<a class="reset" href="{{ url_for('.overview',doctor=key,date=selected) }}">{{ query }} {{ status_names.get(status,'') }} {{ 'Все даты' if all_dates }} {{ icon('x',15) }}</a>{% endif %}
+ <div class="scroll"><table class="patients">
+ <thead><tr><th>Время</th><th>Пациент</th><th>Услуга</th><th>Статус</th><th></th></tr></thead>
+ <tbody>
+ {% for v in appointments %}
+ <tr data-href="{{ url_for('.visit',key=v.id) }}">
+  <td>{% if all_dates %}<small>{{ v.start.strftime('%d.%m.%Y') }}</small>{% endif %}<b>{{ v.start.strftime('%H:%M') }}</b><span class="end"> – {{ v.end.strftime('%H:%M') }}</span></td>
+  <td><div class="person"><span class="avatar a{{ v.patient%6 }}">{{ v.person|initials }}</span>
+   <div><a href="{{ url_for('.visit',key=v.id) }}">{{ v.person }}</a><small>{{ v.phone }}</small></div></div></td>
+  <td>{{ v.title }}<small>{{ v.duration }} мин</small></td>
+  <td>{{ badge(v) }}</td>
+  <td>{{ icon('chevron-right',19) }}</td>
+ </tr>
+ {% else %}<tr><td colspan="5" class="empty">Записей нет. Измените фильтры или создайте запись.</td></tr>{% endfor %}
+ </tbody></table></div>
+</section>
+<script defer src="/static/vendor/chart.umd.min.js"></script>
+<script defer src="/static/chart.js"></script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, error, field, back with context %}
+{% block title %}{{ {'doctors':'Врач','patients':'Пациент','services':'Услуга','shifts':'Рабочий интервал'}[kind] }}{% endblock %}
+{% block content %}
+<div class="narrow">
+{{ back(url_for('.directory',kind=kind,doctor=form.get('doctor')),catalogs[kind]) }}
+<form method="post" class="card stack">
+ {{ csrf() }}<h2>{{ self.title() }}</h2>
+ {% if kind!='shifts' %}{{ field('name','Название' if kind=='services' else 'ФИО') }}{% endif %}
+ {% if kind=='doctors' %}
+ {{ field('specialty','Специальность') }}{{ field('teacher','ID преподавателя в университете (teacher_id)') }}
+ <div class="pair">{{ field('before','До занятия, мин','number','min="0" max="180"') }}{{ field('after','После занятия, мин','number','min="0" max="180"') }}</div>
+ {% elif kind=='patients' %}
+ {{ field('phone','Контактный телефон','tel') }}
+ {% elif kind=='services' %}
+ {{ field('duration','Длительность, мин','number','min="15" max="180" step="15"') }}{{ field('price','Стоимость, ₽','text','inputmode="decimal"') }}
+ {% elif kind=='shifts' %}
+ <label>Врач<select name="doctor" required>
+ {% for doc in doctors %}<option value="{{ doc.id }}" {{ 'selected' if form.doctor|string==doc.id|string }}>{{ doc.name }}</option>{% endfor %}
+ </select>{{ error('doctor') }}</label>
+ {{ field('date','Дата','date') }}<div class="pair">{{ field('start','Начало','time') }}{{ field('end','Окончание','time') }}</div>
+ {% endif %}
+ {% if kind in ['doctors','services'] %}
+ <label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if form.active }}>Доступно для записи</label><small>Снимите отметку для архивации. История сохранится.</small>
+ {% endif %}
+ <div class="row"><button class="btn primary">Сохранить</button>
+ {% if kind=='shifts' and key %}<button class="btn danger" name="remove" value="1" data-confirm="Удалить рабочий интервал? Записи сохранятся.">Удалить интервал</button>{% endif %}</div>
+</form></div>
+{% endblock %}

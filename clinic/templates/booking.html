@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, error, field, back with context %}
+{% block title %}{{ 'Перенос записи' if v else 'Новая запись' }}{% endblock %}
+{% block content %}
+{{ back(url_for('.visit',key=v.id) if v else url_for('.overview',doctor=key),'К записи' if v else 'Обзор') }}
+<div class="heading"><h1>{{ self.title() }}</h1></div>
+{% if (not v and (not patients or not services or not active_docs)) or (v and not v.available) %}
+<section class="card stack">
+<p>Для записи нужны пациент, активный врач и активная услуга.</p>
+{% for kind in ['doctors','patients','services'] %}<a href="{{ url_for('.directory',kind=kind) }}">{{ catalogs[kind] }} →</a>{% endfor %}
+</section>
+{% else %}
+<form method="post" class="split" id="booking">
+ {{ csrf() }}
+ <section class="card stack">
+ {% if v %}
+ <h2>{{ v.person }}</h2>
+ <p>{{ v.physician }} · {{ v.title }}, {{ v.duration }} мин</p>
+ <p>Сейчас — {{ v.start.strftime('%d.%m.%Y, %H:%M') }}–{{ v.end.strftime('%H:%M') }}</p>
+ {% if v.conflict %}<p class="problem">{{ v.conflict }}</p>{% endif %}
+ <h3>Ближайшие варианты</h3>
+ {% for t in offers %}<button type="button" class="btn secondary" data-offer="{{ t.date() }}" data-time="{{ t.strftime('%H:%M') }}">{{ t|pretty }}, {{ t.strftime('%H:%M') }}</button>
+ {% else %}<p>В ближайшие 14 дней свободных вариантов нет.</p>{% endfor %}
+ <input type="hidden" name="key" value="{{ v.id }}">
+ {% else %}
+ <h2>Детали приёма</h2>
+ {% for k,label,items in [('doctor','Врач',active_docs),('patient','Пациент',patients),('service','Услуга',services)] %}
+ <label>{{ label }}
+ <select name="{{ k }}" required>
+ {% if k=='patient' %}<option value="">Выберите пациента</option>{% endif %}
+ {% for item in items %}
+ <option value="{{ item.id }}" {{ 'selected' if form.get(k)|string==item.id|string }}>{{ item.name }} · {% if k=='doctor' %}{{ item.specialty }}{% elif k=='patient' %}{{ item.phone }}{% else %}{{ item.duration }} мин · {{ item.price|money }} ₽{% endif %}</option>
+ {% endfor %}
+ </select>{{ error(k) }}</label>
+ {% endfor %}
+ <label>Комментарий <textarea name="comment" rows="3" maxlength="1000" placeholder="Только организационные детали">{{ form.get('comment','') }}</textarea>{{ error('comment') }}</label>
+ {% endif %}
+ </section>
+ <section class="card stack">
+ <h2>Дата и время</h2>
+ <label>Дата приёма<input name="date" type="date" min="{{ today }}" value="{{ form.date }}" required>{{ error('date') }}</label>
+ <h3>Свободное время · МСК</h3>
+ <div id="times" class="times" aria-live="polite">
+ {% for t in slots %}<label><input required type="radio" name="start" value="{{ t }}"><span>{{ t }}</span></label>
+ {% else %}<p>Нет свободного времени. Проверьте рабочие интервалы или выберите другую дату.</p>{% endfor %}
+ </div>{{ error('start') }}
+ <button class="btn primary" type="submit" {% if not slots %}disabled{% endif %}>{{ 'Подтвердить перенос' if v else 'Создать запись' }}</button>
+ </section>
+</form>
+{% endif %}
+{% endblock %}

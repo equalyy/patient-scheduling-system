@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import filters with context %}
+{% block title %}Справочники{% endblock %}
+{% block content %}
+<div class="heading"><h1>Справочники</h1>
+<a class="btn primary" href="{{ url_for('.edit',kind=kind,doctor=key) }}">{{ icon('plus') }}Добавить {{ {'doctors':'врача','patients':'пациента','services':'услугу','shifts':'интервал'}[kind] }}</a></div>
+<section class="card">
+<div class="tools">
+ <div class="tabs">{% for k,label in catalogs.items() %}<a class="{{ 'on' if k==kind }}" href="{{ url_for('.directory',kind=k,doctor=key) }}">{{ label }}</a>{% endfor %}</div>
+ {% if kind=='shifts' and doctor %}{{ filters(false) }}{% endif %}
+</div>
+<div class="scroll"><table>
+<thead><tr>{% for field in {'doctors':['Врач','Специальность','ID в вузе','Резерв до / после','Статус'],'patients':['Пациент','Телефон'],'services':['Услуга','Длительность','Стоимость','Статус'],'shifts':['Дата','Начало','Окончание']}[kind] %}<th>{{ field }}</th>{% endfor %}<th></th></tr></thead>
+<tbody>{% for item in items %}
+<tr data-href="{{ url_for('.edit',kind=kind,key=item.id) }}">
+ <td><a href="{{ url_for('.edit',kind=kind,key=item.id) }}">{{ item.start.strftime('%d.%m.%Y') if kind=='shifts' else item.name }}</a></td>
+ {% if kind=='doctors' %}<td>{{ item.specialty }}</td><td>{{ item.teacher }}</td><td>{{ item.before }} / {{ item.after }} мин</td>
+ {% elif kind=='services' %}<td>{{ item.duration }} мин</td><td>{{ item.price|money }} ₽</td>
+ {% elif kind=='patients' %}<td>{{ item.phone }}</td>
+ {% else %}<td>{{ item.start.strftime('%H:%M') }}</td><td>{{ item.end.strftime('%H:%M') }}</td>{% endif %}
+ {% if kind in ['doctors','services'] %}<td>{{ 'Активно' if item.active else 'В архиве' }}</td>{% endif %}
+ <td>{{ icon('pencil',17) }}</td>
+</tr>
+{% else %}<tr><td class="empty" colspan="6">Список пуст</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

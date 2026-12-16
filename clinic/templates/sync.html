@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, field, error with context %}
+{% block title %}Импорт{% endblock %}
+{% macro lesson(item) %}{{ item.start.strftime('%d.%m.%Y %H:%M') }}–{{ item.end.strftime('%H:%M') }} · {{ item.subject }} · {{ item.location }}{% endmacro %}
+{% block content %}
+<div class="heading"><h1>Импорт</h1><a class="btn white" href="/example/template.csv">{{ icon('download',18) }}Шаблон CSV</a></div>
+{% if changes and not changes.errors %}
+<section class="card stack spaced">
+ <h2>Предварительный просмотр</h2>
+ {% if changes.stale %}<p class="error" role="alert">Данные изменились после просмотра. Результат пересчитан. Проверьте его и подтвердите заново.</p>{% endif %}
+ <p>{{ doctor.name }} · {{ form.since }} — {{ form.until }} · {{ form.filename }}</p>
+ <div class="summary">
+ {% for name,group in [('Добавления',changes.added),('Изменения',changes.changed),('Удаления',changes.removed),('Новые конфликты',changes.conflicts)] %}
+ <div>{{ name }}<strong>{{ group|length }}</strong></div>{% endfor %}
+ </div>
+ {% if not changes.added and not changes.changed and not changes.removed %}<p>Без изменений.</p>{% endif %}
+ {% for warning in changes.warnings %}<p class="warning">{{ icon('triangle-alert',16) }}{{ warning }}</p>{% endfor %}
+ {% for title,items in [('Новые конфликты',changes.conflicts),('Конфликты будут устранены',changes.resolved)] %}
+ {% if items %}<div class="stack"><h3>{{ title }}</h3>{% for v in items %}<a href="{{ url_for('.visit',key=v.id) }}">{{ v.start.strftime('%d.%m.%Y %H:%M') }} · {{ v.name }} ↗</a>{% endfor %}</div>{% endif %}
+ {% endfor %}
+ {% for title,items in [('Добавления',changes.added),('Изменения',changes.changed),('Удаления',changes.removed)] %}
+ {% if items %}<details open><summary>{{ title }} · {{ items|length }}</summary>
+ <div class="limited">{% for item in items %}
+  <p>{% if title=='Изменения' %}<b>{{ item[0].external }}</b> · {{ lesson(item[0]) }} → {{ lesson(item[1]) }}
+  {% else %}<b>{{ item.external }}</b> · {{ lesson(item) }}{% endif %}</p>
+ {% endfor %}</div>
+ </details>{% endif %}
+ {% endfor %}
+ <form method="post" class="stack">{{ csrf() }}<input type="hidden" name="token" value="{{ changes.token }}">
+ {% if changes.removed %}
+ <label class="check"><input name="remove" type="checkbox" value="yes" required>Подтверждаю удаление отсутствующих занятий ({{ changes.removed|length }})</label>
+ {% if changes.need_remove %}<p class="error">Подтвердите удаление отдельно.</p>{% endif %}
+ {% endif %}
+ <div class="row"><button class="btn primary">Подтвердить импорт</button><a class="btn secondary" href="{{ url_for('.sync',doctor=key,date=form.since) }}">Отмена</a></div>
+ </form>
+</section>
+{% else %}
+<div class="split spaced">
+ <form class="card stack" method="post" enctype="multipart/form-data">
+  {{ csrf() }}
+  <h2>Расписание университета</h2>
+  <label>Врач<select name="doctor" required data-import>
+   {% for doc in doctors %}<option value="{{ doc.id }}" {{ 'selected' if doc.id==key }}>{{ doc.name }} · {{ doc.teacher }}</option>{% endfor %}
+  </select>{{ error('doctor') }}</label>
+  <div class="pair">{{ field('since','С даты','date') }}{{ field('until','По дату включительно','date') }}</div>
+  <label>Файл CSV<input type="file" name="file" accept=".csv,text/csv" required>{{ error('file') }}</label>
+  {% if changes and changes.errors %}<div role="alert" class="error limited">{% for message in changes.errors %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+  <small>UTF-8 · разделитель — запятая · до 2 МБ и 5 000 занятий · МСК</small>
+  <button class="btn primary">{{ icon('upload',18) }}Предварительный просмотр</button>
+ </form>
+ <section class="card stack">
+  <h2>Последняя синхронизация</h2>
+  {% if last %}<p class="result">{{ icon('circle-check',17) }}{{ last.at.strftime('%d.%m.%Y в %H:%M') }} · {{ last.result }}</p><p>{{ last.filename }} · {{ doctor.teacher }}</p>
+  {% else %}<p>Успешных загрузок ещё не было.</p>{% endif %}
+  <p>Файл заменяет все занятия врача за указанный период. Отсутствующие занятия будут сняты после подтверждения. Приёмы сохранятся.</p>
+  <a class="action" href="{{ url_for('.conflicts',doctor=key) }}">Проверить конфликты {{ icon('arrow-right',17) }}</a>
+  {% if demo %}<details><summary>Учебные CSV · T001 · {{ demo.start }} — {{ demo.start+13*timedelta_day }}</summary>
+  <div class="limited">{% for name,label in [('01-original','Исходный'),('02-moved','Перенос занятия'),('03-deleted','Удаление занятия'),('04-repeat','Повтор исходного'),('05-empty','Без занятий'),('06-invalid','С ошибкой')] %}<p><a href="/example/{{ name }}.csv">{{ icon('download',15) }} {{ label }}</a></p>{% endfor %}</div></details>{% endif %}
+ </section>
+</div>
+{% endif %}
+<section class="card">
+<div class="tools"><h2>Журнал загрузок</h2><p>{{ doctor.name|short }}</p></div>
+<div class="scroll"><table>
+<thead><tr><th>Загружено</th><th>Файл и период</th><th>Результат</th><th>Добавлено</th><th>Изменено</th><th>Удалено</th><th>Новые конфликты</th></tr></thead>
+<tbody>{% for item in journal %}
+<tr><td>{{ item.at.strftime('%d.%m.%Y %H:%M') }}</td><td title="SHA-256: {{ item.checksum }}">{{ item.filename }}<small>{{ item.since }} — {{ item.until }}</small></td>
+<td>{{ item.result }}{% if item.error %}<small class="error">{{ item.error }}</small>{% endif %}</td><td>{{ item.added }}</td><td>{{ item.changed }}</td><td>{{ item.removed }}</td><td>{{ item.conflicts }}</td></tr>
+{% else %}<tr><td class="empty" colspan="7">Загрузок нет</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

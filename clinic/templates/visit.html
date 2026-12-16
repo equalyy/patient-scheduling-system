@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import csrf, error, badge, cancel, back with context %}
+{% block title %}Запись №{{ v.id }}{% endblock %}
+{% block content %}
+{{ back(url_for('.overview',doctor=v.doctor,date=selected),'Обзор') }}
+<div class="heading"><h1>{{ self.title() }}</h1></div>
+<div class="split">
+<section class="card stack">
+ <div class="row">{{ badge(v) }}</div>
+ {% if v.conflict %}<p class="problem">{{ v.conflict }}</p>{% endif %}
+ <h2>{{ v.person }}</h2><p>{{ v.phone }}</p>
+ <dl>
+ {% for label,value in [('Врач',v.physician),('Услуга',v.title),('Дата',v.start.strftime('%d.%m.%Y')),('Время',v.start.strftime('%H:%M')+'–'+v.end.strftime('%H:%M')+' МСК'),('Длительность',v.duration|string+' мин'),('Стоимость',v.price|money+' ₽'),('Комментарий',v.comment or '—')] %}
+ <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+ {% endfor %}</dl>
+ {% if v.status=='planned' %}
+ <div class="row">{% if v.available %}<a class="btn primary" href="{{ url_for('.booking',key=v.id) }}">Перенести</a>{% else %}<p>Врач или услуга в архиве</p>{% endif %}{{ cancel(v) }}</div>
+ {% if v.end<=current %}
+ <form class="row" method="post">{{ csrf() }}<button class="btn secondary" name="status" value="done">Завершить</button><button class="btn secondary" name="status" value="missed">Неявка</button></form>
+ {% else %}<small>Завершение и неявка доступны после окончания приёма.</small>{% endif %}
+ {% endif %}{{ error('status') }}
+</section>
+<section class="card stack">
+ <h2>История действий</h2>
+ {% for entry in history %}
+ <div class="trace">
+  <small>{{ entry.at.strftime('%d.%m.%Y · %H:%M') }}</small><h3>{{ entry.action }}</h3>
+  {% for item in [entry.previous,entry.current] if item %}
+   <p>{% if entry.previous and not loop.first %}→ {% endif %}
+   {% if item.start %}{{ item.start[:16] }}–{{ item.end[11:16] }}{% endif %}
+   {% if item.status %}{{ status_names[item.status] }}{% endif %}
+   {% if 'conflict' in item and not item.start %}{{ item.conflict or 'Нет конфликта' }}{% endif %}</p>
+  {% endfor %}
+ </div>
+ {% endfor %}
+ {% if v.conflict %}<a href="{{ url_for('.conflicts',doctor=key) }}">Все конфликты →</a>{% endif %}
+</section>
+</div>
+{% endblock %}

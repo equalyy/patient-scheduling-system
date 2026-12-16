@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" fill="none" stroke-width="1">
+<defs><linearGradient id="l"><stop stop-color="#9fe870" stop-opacity="0"/><stop offset=".48" stop-color="#9fe870"/><stop offset="1" stop-color="#9fe870"/></linearGradient></defs>
+<g stroke="url(#l)"><path opacity="0.40" d="M-5 205 C100 60 138 250 250 -15"/>
+<path opacity="0.42" d="M-5 207 C100 66 140 240 250 -9"/>
+<path opacity="0.44" d="M-5 209 C100 72 142 230 250 -3"/>
+<path opacity="0.46" d="M-5 211 C100 78 144 220 250 3"/>
+<path opacity="0.48" d="M-5 213 C100 84 146 210 250 9"/>
+<path opacity="0.50" d="M-5 215 C100 90 148 200 250 15"/>
+<path opacity="0.52" d="M-5 217 C100 96 150 190 250 21"/>
+<path opacity="0.54" d="M-5 219 C100 102 152 180 250 27"/>
+<path opacity="0.56" d="M-5 221 C100 108 154 170 250 33"/>
+<path opacity="0.58" d="M-5 223 C100 114 156 160 250 39"/>
+<path opacity="0.60" d="M-5 225 C100 120 158 150 250 45"/>
+<path opacity="0.62" d="M-5 227 C100 126 160 140 250 51"/>
+<path opacity="0.64" d="M-5 229 C100 132 162 130 250 57"/>
+<path opacity="0.66" d="M-5 231 C100 138 164 120 250 63"/>
+<path opacity="0.68" d="M-5 233 C100 144 166 110 250 69"/>
+<path opacity="0.70" d="M-5 235 C100 150 168 100 250 75"/>
+<path opacity="0.72" d="M-5 237 C100 156 170 90 250 81"/>
+<path opacity="0.74" d="M-5 239 C100 162 172 80 250 87"/>
+<path opacity="0.76" d="M-5 241 C100 168 174 70 250 93"/>
+<path opacity="0.78" d="M-5 243 C100 174 176 60 250 99"/>
+<path opacity="0.80" d="M-5 245 C100 180 178 50 250 105"/>
+<path opacity="0.82" d="M-5 247 C100 186 180 40 250 111"/>
+<path opacity="0.84" d="M-5 249 C100 192 182 30 250 117"/>
+<path opacity="0.86" d="M-5 251 C100 198 184 20 250 123"/>
+<path opacity="0.88" d="M-5 253 C100 204 186 10 250 129"/>
+<path opacity="0.90" d="M-5 255 C100 210 188 0 250 135"/>
+<path opacity="0.92" d="M-5 257 C100 216 190 -10 250 141"/>
+<path opacity="0.94" d="M-5 259 C100 222 192 -20 250 147"/></g></svg>

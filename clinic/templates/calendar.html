@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import filters, csv_button, badge with context %}
+{% block title %}Календарь{% endblock %}
+{% block content %}
+<div class="heading"><h1>Календарь</h1>{{ filters(true,days) }}</div>
+<section class="card">
+<div class="tools">
+ <div class="tabs">{% for mode,label in [('day','День'),('week','Неделя')] %}<a class="{{ 'on' if (days==7)==(mode=='week') }}" href="{{ url_for('.calendar',doctor=key,date=selected,mode=mode) }}">{{ label }}</a>{% endfor %}</div>
+ {{ csv_button() }}
+</div>
+<div class="scroll"><div class="agenda {{ 'week' if days==7 }}">
+{% for d, group in events.items() %}
+ <section>
+ <div class="daytitle"><a href="{{ url_for('.calendar',doctor=key,date=d) }}">{{ weekdays[d.weekday()] }}, {{ d|pretty }}</a>
+ {% if d>=today and doctor.active %}<a aria-label="Записать на {{ d|pretty }}" href="{{ url_for('.booking',doctor=key,date=d) }}">{{ icon('plus') }}</a>{% endif %}</div>
+ {% for e in group %}
+ <div class="event {{ e.kind }}" {% if e.visit %}data-href="{{ url_for('.visit',key=e.visit.id) }}"{% endif %}>
+  <b>{{ e.start.strftime('%H:%M') }}–{{ e.end.strftime('%H:%M') if e.end.date()==d else '24:00' }}</b>
+  <span>{% if e.kind=='lesson' %}{{ icon('graduation-cap',16) }} {% endif %}{{ e.label }}</span>
+  {% if e.visit %}<a href="{{ url_for('.visit',key=e.visit.id) }}">{{ e.description|short if days==7 else e.description }}</a>{{ badge(e.visit) }}
+  {% else %}<span>{{ e.description }}</span>{% endif %}
+ </div>
+ {% else %}<p>Нет событий</p>{% endfor %}
+ </section>
+{% endfor %}
+</div></div></section>
+{% endblock %}

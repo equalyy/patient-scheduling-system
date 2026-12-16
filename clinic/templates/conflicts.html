@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import filters, cancel, csv_button with context %}
+{% block title %}Конфликты{% endblock %}
+{% block content %}
+<div class="heading"><h1>Конфликты</h1>{{ filters(false) }}</div>
+<section class="card">
+<div class="tools"><h2>Требуют решения <small class="number">{{ appointments|length }}</small></h2>{{ csv_button() }}</div>
+{% for v in appointments %}
+<div class="row separated">
+ <div><a href="{{ url_for('.visit',key=v.id) }}">{{ v.start.strftime('%d.%m.%Y · %H:%M') }} — {{ v.person }}</a><p class="problem">{{ icon('triangle-alert',16) }}{{ v.conflict }}</p></div>
+ <div class="row">{% if v.available %}<a class="btn primary" href="{{ url_for('.booking',key=v.id) }}">Перенести</a>{% else %}Врач или услуга в архиве{% endif %}{{ cancel(v) }}</div>
+</div>
+{% else %}<p class="empty">Нет текущих конфликтов.</p>{% endfor %}
+</section>
+{% endblock %}

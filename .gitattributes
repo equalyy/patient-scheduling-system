@@ -1,0 +1,3 @@
+*.bat text eol=crlf
+clinic/static/vendor/** linguist-vendored
+*.woff2 binary

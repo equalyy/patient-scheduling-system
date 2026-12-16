@@ -1,0 +1,37 @@
+{% macro icon(name, size=20) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro error(field) %}{% if errors.get(field) %}<span role="alert" class="error">{{ errors[field] }}</span>{% endif %}{% endmacro %}
+{% macro field(key,label,type='text',attrs='',required=true) %}
+<label>{{ label }}<input type="{{ type }}" name="{{ key }}" value="{{ form.get(key,'') }}" {{ attrs|safe }} {% if required %}required{% endif %}>{{ error(key) }}</label>
+{% endmacro %}
+{% macro filters(with_date=true, step=1) %}
+<form class="filters" method="get">
+ {% if step==7 %}<input type="hidden" name="mode" value="week">{% endif %}
+ {% if with_date %}
+ <div class="picker">
+  {% for offset,glyph,label in [(-1,'chevron-left','Назад'),(1,'chevron-right','Вперёд')] %}
+    <a class="square" aria-label="{{ label }}" href="{{ url_for(request.endpoint,doctor=doctor.id,date=selected+offset*step*timedelta_day,mode='week' if step==7 else none) }}">{{ icon(glyph,18) }}</a>
+    {% if loop.first %}<label class="overlay">{{ icon('calendar-days',18) }}{% if step==7 %}{{ first|pretty }} — {{ (first+6*timedelta_day)|pretty }}{% else %}{{ 'Сегодня, ' if today==selected }}{{ selected|pretty }}{{ ' '+selected.year|string if selected.year!=today.year }}{% endif %}
+    <input aria-label="Выбрать дату" type="date" name="date" value="{{ selected }}" data-submit></label>{% endif %}
+  {% endfor %}
+ </div>
+ {% endif %}
+ <label class="overlay doctor">{{ icon('stethoscope',19) }}<span>{{ doctor.name|short }}</span>{{ icon('chevron-down',17) }}
+  <select name="doctor" aria-label="Врач" data-submit>
+   {% for doc in doctors %}<option value="{{ doc.id }}" {{ 'selected' if doc.id==doctor.id }}>{{ doc.name }} · {{ doc.specialty }}{{ ' (архив)' if not doc.active }}</option>{% endfor %}
+  </select>
+ </label>
+</form>
+{% endmacro %}
+{% macro badge(v) %}
+<span class="badge {{ v.status }}">{{ status_names[v.status] }}</span>
+{% if v.conflict %}<span class="problem" title="{{ v.conflict }}">{{ icon('triangle-alert',15) }}Конфликт</span>{% endif %}
+{% endmacro %}
+{% macro cancel(v) %}
+<form method="post" action="{{ url_for('web.visit',key=v.id) }}" data-confirm="Отменить запись? Время освободится.">{{ csrf() }}<button class="btn danger" name="status" value="cancelled">Отменить</button></form>
+{% endmacro %}
+{% macro csv_button() %}<a class="btn secondary" href="{{ url_for(request.endpoint,**dict(request.args,csv=1)) }}" title="Скачать отфильтрованные записи">{{ icon('download',18) }}CSV</a>{% endmacro %}
+{% macro back(href,label) %}<a class="back" href="{{ href }}">{{ icon('arrow-left',17) }}{{ label }}</a>{% endmacro %}

@@ -10,6 +10,7 @@
 {% macro filters(with_date=true, step=1) %}
 <form class="filters" method="get">
  {% if step==7 %}<input type="hidden" name="mode" value="week">{% endif %}
+ {% if not with_date and request.endpoint in ['web.lessons','web.sync'] %}<input type="hidden" name="date" value="{{ selected }}">{% endif %}
  {% if with_date %}
  <div class="picker">
   {% for offset,glyph,label in [(-1,'chevron-left','Назад'),(1,'chevron-right','Вперёд')] %}

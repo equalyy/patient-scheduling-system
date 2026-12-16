@@ -1,10 +1,6 @@
 document.querySelectorAll('[data-submit]').forEach(el => {
   el.onchange = () => { if (el.value) el.form.requestSubmit(); };
 });
-document.querySelector('[data-import]')?.addEventListener('change', e => {
-  const f = e.target.form;
-  location.href = '/import?doctor=' + e.target.value + '&since=' + f.elements.since.value + '&until=' + f.elements.until.value;
-});
 document.querySelectorAll('.picker input[type=date]').forEach(el => {
   el.onclick = () => { if (el.showPicker) el.showPicker(); };
 });
@@ -68,4 +64,9 @@ if (form) {
       list.scrollIntoView({block:'nearest'});
     };
   });
+}
+const lessonDialog = document.querySelector('.class-dialog');
+if (lessonDialog) {
+  lessonDialog.showModal();
+  lessonDialog.addEventListener('cancel', () => location.replace(lessonDialog.dataset.back));
 }

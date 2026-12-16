@@ -75,7 +75,15 @@ def rows(sql, *args):
 
 
 def get(table, key, field="id"):
-    if table not in {"doctors", "patients", "services", "shifts", "visits", "lessons"}:
+    if table not in {
+        "doctors",
+        "patients",
+        "services",
+        "shifts",
+        "visits",
+        "lessons",
+        "manual_lessons",
+    }:
         raise ValueError("Неизвестный справочник")
     item = one(f"SELECT * FROM {table} WHERE id=?", key)
     if not item:

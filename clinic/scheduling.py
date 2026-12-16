@@ -56,7 +56,7 @@ def slots(doctor, duration, d, patient=None, exclude=None, clock=None):
         "SELECT * FROM shifts WHERE doctor=? AND start>=? AND start<? ORDER BY start", key, a, b
     )
     lessons = rows(
-        """SELECT * FROM lessons WHERE doctor=? AND active
+        """SELECT * FROM active_lessons WHERE doctor=?
                       AND start<? AND end>?""",
         key,
         b + DAY,
@@ -143,7 +143,7 @@ def mark(visit, reason, at):
 
 def recalculate(key, at=None):
     current = at or now()
-    lessons = rows("SELECT * FROM lessons WHERE doctor=? AND active", key)
+    lessons = rows("SELECT * FROM active_lessons WHERE doctor=?", key)
     for visit, reason in reasons(get("doctors", key), lessons, current):
         mark(visit, reason, current)
 

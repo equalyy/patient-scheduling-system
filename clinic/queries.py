@@ -72,7 +72,7 @@ def events(doctor, first, days, appointments):
     ):
         add(shift["start"], shift["end"], "work", "Работа в клинике")
     for item in rows(
-        """SELECT * FROM lessons WHERE doctor=? AND active AND start<? AND end>?""",
+        """SELECT * FROM active_lessons WHERE doctor=? AND start<? AND end>?""",
         doctor["id"],
         end + DAY,
         start - DAY,

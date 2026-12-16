@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% from 'ui.html' import filters, csrf, field, error with context %}
+{% block title %}Пары{% endblock %}
+{% block content %}
+{% set page = url_for('.lessons', doctor=key, date=selected) %}
+<div class="heading">
+ <h1>Пары</h1>
+ <div class="row class-actions">
+  {{ filters(false) }}
+  <a class="btn primary" href="{{ url_for('.lessons', doctor=key, date=selected, add=1) }}">{{ icon('plus') }}Добавить пару</a>
+ </div>
+</div>
+<div class="class-layout">
+ <section class="card month">
+  <div class="tools">
+   <h2>{{ month.title }}</h2>
+   <div class="row">
+    <a class="btn secondary" href="{{ url_for('.lessons', doctor=key, date=today) }}">Сегодня</a>
+    {% for target, glyph, label in [(month.previous,'chevron-left','Предыдущий месяц'),(month.following,'chevron-right','Следующий месяц')] %}
+     <a class="square" href="{{ url_for('.lessons', doctor=key, date=target) }}" aria-label="{{ label }}">{{ icon(glyph) }}</a>
+    {% endfor %}
+   </div>
+  </div>
+  <div class="month-grid">
+   {% for name in weekdays %}<span class="weekday">{{ name }}</span>{% endfor %}
+   {% for d, group in month.events.items() %}
+   <div class="cell {{ 'adjacent' if d.month != selected.month }} {{ 'chosen' if d == selected }} {{ 'today' if d == today }}">
+    <a class="cell-link" href="{{ url_for('.lessons',doctor=key,date=d) }}" aria-label="{{ d|pretty }} {{ d.year }}, пар {{ group|length }}" {% if d==selected %}aria-current="date"{% endif %}>
+     <span class="daynum">{{ d.day }}</span>
+     {% if group %}
+      <span class="class-time" title="{{ group[0].subject }}">{{ group[0].start.strftime('%H:%M') }}{% if group|length>1 %}<b>+{{ group|length-1 }}</b>{% endif %}</span>
+      <span class="mini-count">{{ group|length }}</span>
+     {% endif %}
+    </a>
+    <a class="quick-add" href="{{ url_for('.lessons',doctor=key,date=d,add=1) }}" aria-label="Добавить пару на {{ d|pretty }}" title="Добавить пару">{{ icon('plus',15) }}</a>
+   </div>
+   {% endfor %}
+  </div>
+ </section>
+ <aside class="card stack day-info">
+  <div class="row spaced-row">
+   <h2>{{ selected|pretty }}</h2>
+   <span class="number">{{ weekdays[selected.weekday()] }}</span>
+  </div>
+  {% if overlap %}<span class="warning">{{ icon('triangle-alert',17) }}Некоторые пары пересекаются</span>{% endif %}
+  {% for item in daily %}
+  <article class="class-info">
+   <div class="row spaced-row">
+    <strong>{{ item.start.strftime('%H:%M') }}–{{ item.end.strftime('%H:%M') }}</strong>
+    {% if item.external %}<span class="origin" title="{{ item.external }}">CSV</span>
+    {% else %}<a class="origin" href="{{ url_for('.lessons',doctor=key,date=selected,edit=item.id) }}" aria-label="Изменить пару {{ item.subject }}">Вручную {{ icon('pencil',14) }}</a>{% endif %}
+   </div>
+   <h3>{{ item.subject }}</h3>
+   <p>{{ item.location }}</p>
+   <small>{{ icon('clock-3',15) }} С дорогой {{ item.busy_start.strftime('%d.%m ' if item.busy_start.date()!=selected else '') }}{{ item.busy_start.strftime('%H:%M') }}–{{ item.busy_end.strftime('%d.%m ' if item.busy_end.date()!=selected else '') }}{{ item.busy_end.strftime('%H:%M') }}</small>
+  </article>
+  {% else %}
+   <div class="no-classes">{{ icon('graduation-cap',40) }}<h3>На этот день пар нет</h3></div>
+  {% endfor %}
+  <a class="btn secondary" href="{{ url_for('.lessons',doctor=key,date=selected,add=1) }}">{{ icon('calendar-plus',18) }}Добавить на {{ selected|pretty }}</a>
+  <a class="action" href="{{ url_for('.calendar',doctor=key,date=selected) }}">Посмотреть день в клинике {{ icon('arrow-right',16) }}</a>
+  {% if conflicts %}<a class="problem" href="{{ url_for('.conflicts',doctor=key,date=selected) }}">{{ icon('triangle-alert',17) }}Текущие конфликты врача · {{ conflicts|length }}</a>{% endif %}
+ </aside>
+</div>
+{% if show_form %}
+<dialog class="card class-dialog" aria-labelledby="lesson-title" data-back="{{ page }}">
+ <form method="post" class="stack" action="{{ page }}">
+  {{ csrf() }}
+  <div class="row spaced-row">
+   <h2 id="lesson-title">{{ 'Изменить пару' if form.lesson else 'Добавить пару' }}</h2>
+   <a class="square" href="{{ page }}" aria-label="Закрыть">{{ icon('x') }}</a>
+  </div>
+  {{ error('id') }}
+  <p>{{ icon('stethoscope',17) }} {{ doctor.name }}</p>
+  {% if form.lesson %}<input type="hidden" name="lesson" value="{{ form.lesson }}">{% endif %}
+  {{ field('date','Дата','date') }}
+  <div class="pair">
+   {{ field('start','Начало, МСК','time') }}
+   {{ field('end','Окончание, МСК','time') }}
+  </div>
+  {{ field('subject','Дисциплина','text','autofocus maxlength="200" placeholder="Например, анатомия"') }}
+  {{ field('location','Место занятия','text','maxlength="200" placeholder="Корпус, аудитория"') }}
+  <small>Дорога займёт {{ doctor.before }} мин до пары и {{ doctor.after }} мин после. Если время пересечётся с приёмом, он останется в календаре с пометкой о конфликте.</small>
+  <div class="row">
+   <button class="btn primary">Сохранить пару</button>
+   {% if form.lesson %}<button name="remove" value="1" formnovalidate class="btn danger" data-confirm="Удалить эту пару и пересчитать доступное время?">Удалить пару</button>
+   {% else %}<a class="btn secondary" href="{{ page }}">Отмена</a>{% endif %}
+  </div>
+ </form>
+</dialog>
+{% endif %}
+{% endblock %}

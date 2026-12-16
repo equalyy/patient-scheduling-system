@@ -95,13 +95,19 @@ def plan(doctor, since, until, payload, at):
         elif any(item[f] != old[f] for f in FIELDS):
             changed.append((old, item))
     removed = [r for k, r in period.items() if r["active"] and k not in incoming]
+    manual = rows("SELECT * FROM manual_lessons WHERE doctor=? AND active ORDER BY id", key)
+    for entry in manual:
+        entry["external"] = f"«{entry['subject']}» (вручную)"
+    within = [r for r in manual if since <= r["start"].date() <= until]
     previous = None
-    for item in sorted(records, key=lambda x: x["start"]):
+    for item in sorted(records + within, key=lambda x: x["start"]):
         if previous and item["start"] < previous["end"]:
             warnings.append(f"Занятия {previous['external']} и {item['external']} пересекаются.")
         if not previous or previous["end"] < item["end"]:
             previous = item
-    projected = records + [r for k, r in existing.items() if r["active"] and k not in period]
+    projected = (
+        records + manual + [r for k, r in existing.items() if r["active"] and k not in period]
+    )
     checks = list(reasons(doctor, projected, at))
     conflicts = [v for v, reason in checks if reason and not v["conflict"]]
     resolved = [v for v, reason in checks if not reason and v["conflict"]]
@@ -109,6 +115,7 @@ def plan(doctor, since, until, payload, at):
     state = [
         doctor,
         list(existing.values()),
+        manual,
         checks,
         rows("SELECT * FROM visits WHERE doctor=? ORDER BY id", key),
         rows("SELECT * FROM shifts WHERE doctor=? ORDER BY id", key),

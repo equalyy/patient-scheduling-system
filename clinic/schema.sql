@@ -56,3 +56,18 @@ CREATE INDEX IF NOT EXISTS patient_schedule ON visits(patient,start);
 CREATE INDEX IF NOT EXISTS classes ON lessons(doctor,start);
 CREATE INDEX IF NOT EXISTS work ON shifts(doctor,start);
 CREATE INDEX IF NOT EXISTS log ON history(kind,target);
+
+-- Local entries survive full university snapshots. Existing databases only need
+-- these additive definitions, including the shared read model for both sources.
+CREATE TABLE IF NOT EXISTS manual_lessons (
+    id INTEGER PRIMARY KEY,
+    doctor INTEGER NOT NULL REFERENCES doctors,
+    start STAMP NOT NULL, end STAMP NOT NULL CHECK(end>start),
+    subject TEXT NOT NULL, location TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS manual_classes ON manual_lessons(doctor,start);
+CREATE VIEW IF NOT EXISTS active_lessons AS
+    SELECT id,doctor,start,end,subject,location,external FROM lessons WHERE active
+    UNION ALL
+    SELECT id,doctor,start,end,subject,location,NULL FROM manual_lessons WHERE active;

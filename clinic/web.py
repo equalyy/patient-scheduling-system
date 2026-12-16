@@ -1,3 +1,4 @@
+import itertools
 import json
 
 from flask import (
@@ -13,7 +14,7 @@ from flask import (
 
 from examples import ROOT, files
 
-from . import catalog, imports, queries
+from . import catalog, classes, imports, queries
 from .db import Invalid, get, now, one, rows
 from .scheduling import DAY, STATUS, book, change_status, slots, suggestions
 from .validation import day, number
@@ -152,6 +153,52 @@ def calendar():
         days=days,
         first=first,
         events=queries.events(doctor, first, days, appointments),
+    )
+
+
+@web.route("/lessons", methods=["GET", "POST"])
+def lessons():
+    doctor, selected = selection()
+    if not doctor:
+        return render_template("empty.html")
+    key = doctor["id"]
+    form = {"date": selected, "start": "09:00", "end": "10:30"}
+    errors = {}
+    if request.method == "POST":
+        form = request.form.to_dict()
+        try:
+            target, action = classes.save(key, form)
+            flash(action + ".")
+            return redirect(url_for(".lessons", doctor=key, date=target))
+        except Invalid as error:
+            errors[error.field] = str(error)
+    elif "edit" in request.args:
+        item = classes.manual(key, number(request.args, "edit"))
+        selected = item["start"].date()
+        form.update(
+            lesson=item["id"],
+            date=selected,
+            start=item["start"].strftime("%H:%M"),
+            end=item["end"].strftime("%H:%M"),
+            subject=item["subject"],
+            location=item["location"],
+        )
+    month = classes.month(doctor, selected)
+    daily = month["events"][selected]
+    warnings = any(
+        current["start"] < previous["end"] for previous, current in itertools.pairwise(daily)
+    )
+    return render_template(
+        "lessons.html",
+        doctor=doctor,
+        selected=selected,
+        month=month,
+        daily=daily,
+        overlap=warnings,
+        form=form,
+        errors=errors,
+        conflicts=queries.visits(key, conflicts=True),
+        show_form=bool(errors or form.get("lesson") or "add" in request.args),
     )
 
 
@@ -330,6 +377,16 @@ def example(filename):
     abort(404)
 
 
+SAMPLES = {
+    "01-original.csv": "Исходное расписание",
+    "02-moved.csv": "Перенос занятия",
+    "03-deleted.csv": "Удаление занятия",
+    "04-repeat.csv": "Повтор исходного",
+    "05-empty.csv": "Без занятий",
+    "06-invalid.csv": "С ошибкой",
+}
+
+
 @web.route("/import", methods=["GET", "POST"])
 def sync(upload_error=None):
     doctor, d = selection()
@@ -342,6 +399,7 @@ def sync(upload_error=None):
         "until": request.args.get("until", first + 13 * DAY),
         "doctor": doctor["id"],
     }
+    sample_start = demo["start"] if demo else d
     changes, errors = None, {}
     if upload_error:
         errors["file"] = upload_error
@@ -354,6 +412,15 @@ def sync(upload_error=None):
                     flash("Расписание синхронизировано. Проверьте текущие конфликты.")
                     return redirect(url_for(".sync", doctor=source["doctor"], date=source["since"]))
                 data.update(source)
+            elif "sample" in data:
+                filename = data["sample"]
+                if filename not in SAMPLES:
+                    raise Invalid("sample", "Выберите учебный файл из списка.")
+                doctor = get("doctors", number(data, "doctor"), "doctor")
+                until = sample_start + 13 * DAY
+                data.update(filename=filename, since=sample_start, until=until)
+                payload = files(sample_start, doctor["teacher"])[filename]
+                changes = imports.preview(doctor["id"], filename, sample_start, until, payload)
             else:
                 file = request.files.get("file")
                 if not file or not file.filename.lower().endswith(".csv"):
@@ -384,4 +451,7 @@ def sync(upload_error=None):
         journal=journal,
         last=latest(key),
         demo=demo,
+        selected=d,
+        samples=SAMPLES,
+        sample_start=sample_start,
     )

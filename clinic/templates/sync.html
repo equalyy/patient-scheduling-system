@@ -1,9 +1,15 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import csrf, field, error with context %}
+{% from 'ui.html' import csrf, field, error, filters with context %}
 {% block title %}Импорт{% endblock %}
 {% macro lesson(item) %}{{ item.start.strftime('%d.%m.%Y %H:%M') }}–{{ item.end.strftime('%H:%M') }} · {{ item.subject }} · {{ item.location }}{% endmacro %}
 {% block content %}
-<div class="heading"><h1>Импорт</h1><a class="btn white" href="/example/template.csv">{{ icon('download',18) }}Шаблон CSV</a></div>
+<div class="heading">
+ <h1>Импорт</h1>
+ <div class="row class-actions">
+  {% if not changes or changes.errors %}{{ filters(false) }}{% endif %}
+  <a class="btn white" href="/example/template.csv">{{ icon('download',18) }}Шаблон CSV</a>
+ </div>
+</div>
 {% if changes and not changes.errors %}
 <section class="card stack spaced">
  <h2>Предварительный просмотр</h2>
@@ -35,28 +41,44 @@
  </form>
 </section>
 {% else %}
-<div class="split spaced">
+<div class="split spaced import-layout">
  <form class="card stack" method="post" enctype="multipart/form-data">
   {{ csrf() }}
   <h2>Расписание университета</h2>
-  <label>Врач<select name="doctor" required data-import>
-   {% for doc in doctors %}<option value="{{ doc.id }}" {{ 'selected' if doc.id==key }}>{{ doc.name }} · {{ doc.teacher }}</option>{% endfor %}
-  </select>{{ error('doctor') }}</label>
+  <input type="hidden" name="doctor" value="{{ key }}">
+  <p>{{ doctor.name }} · {{ doctor.teacher }}</p>{{ error('doctor') }}
   <div class="pair">{{ field('since','С даты','date') }}{{ field('until','По дату включительно','date') }}</div>
   <label>Файл CSV<input type="file" name="file" accept=".csv,text/csv" required>{{ error('file') }}</label>
-  {% if changes and changes.errors %}<div role="alert" class="error limited">{% for message in changes.errors %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% if changes and changes.errors and not form.get('sample') %}<div role="alert" class="error limited">{% for message in changes.errors %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
   <small>UTF-8 · разделитель — запятая · до 2 МБ и 5 000 занятий · МСК</small>
   <button class="btn primary">{{ icon('upload',18) }}Предварительный просмотр</button>
+  <p>Файл заменяет занятия из CSV за выбранный период. Ручные пары и приёмы сохранятся.</p>
+  {% if demo %}<details><summary>Скачать примеры CSV · T001</summary>
+   <div class="limited">{% for name,label in samples.items() %}<p><a href="/example/{{ name }}">{{ icon('download',15) }} {{ label }}</a></p>{% endfor %}</div>
+  </details>{% endif %}
  </form>
- <section class="card stack">
-  <h2>Последняя синхронизация</h2>
-  {% if last %}<p class="result">{{ icon('circle-check',17) }}{{ last.at.strftime('%d.%m.%Y в %H:%M') }} · {{ last.result }}</p><p>{{ last.filename }} · {{ doctor.teacher }}</p>
-  {% else %}<p>Успешных загрузок ещё не было.</p>{% endif %}
-  <p>Файл заменяет все занятия врача за указанный период. Отсутствующие занятия будут сняты после подтверждения. Приёмы сохранятся.</p>
-  <a class="action" href="{{ url_for('.conflicts',doctor=key) }}">Проверить конфликты {{ icon('arrow-right',17) }}</a>
-  {% if demo %}<details><summary>Учебные CSV · T001 · {{ demo.start }} — {{ demo.start+13*timedelta_day }}</summary>
-  <div class="limited">{% for name,label in [('01-original','Исходный'),('02-moved','Перенос занятия'),('03-deleted','Удаление занятия'),('04-repeat','Повтор исходного'),('05-empty','Без занятий'),('06-invalid','С ошибкой')] %}<p><a href="/example/{{ name }}.csv">{{ icon('download',15) }} {{ label }}</a></p>{% endfor %}</div></details>{% endif %}
- </section>
+ <div class="stack import-side">
+  <form method="post" class="card stack sample">
+   {{ csrf() }}
+   <input type="hidden" name="doctor" value="{{ key }}">
+   <h2>{{ icon('graduation-cap',26) }} Учебные данные</h2>
+   <p>{{ doctor.name|short }} · {{ sample_start.strftime('%d.%m.%Y') }} — {{ (sample_start+13*timedelta_day).strftime('%d.%m.%Y') }}</p>
+   <label>Сценарий
+    <select name="sample">{% for name,label in samples.items() %}
+     <option value="{{ name }}" {{ 'selected' if form.get('sample')==name }}>{{ label }}</option>
+    {% endfor %}</select>{{ error('sample') }}
+   </label>
+   {% if form.get('sample') and changes and changes.errors %}<div class="error" role="alert">{{ changes.errors[0] }}</div>{% endif %}
+   <button class="btn primary">{{ icon('book-open',18) }}Выбрать учебный пакет</button>
+   <small>Пакет откроется для проверки. Изменения вступят в силу после подтверждения.</small>
+  </form>
+  <section class="card stack">
+   <h3>Последняя синхронизация</h3>
+   {% if last %}<p class="result">{{ icon('circle-check',17) }}{{ last.at.strftime('%d.%m.%Y в %H:%M') }} · {{ last.result }} · {{ last.filename }}</p>
+   {% else %}<p>Успешных загрузок ещё не было.</p>{% endif %}
+   <a class="action" href="{{ url_for('.conflicts',doctor=key) }}">Проверить конфликты {{ icon('arrow-right',17) }}</a>
+  </section>
+ </div>
 </div>
 {% endif %}
 <section class="card">

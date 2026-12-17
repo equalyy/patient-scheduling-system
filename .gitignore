@@ -6,3 +6,6 @@ instance/
 examples/demo-*/
 .pytest_cache/
 .ruff_cache/
+
+.venv-macos/
+.mac-python-*/
